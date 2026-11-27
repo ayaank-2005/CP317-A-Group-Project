@@ -1,3 +1,4 @@
+
 package server
 
 import (
@@ -21,7 +22,7 @@ type RecurringReport struct {
     SubmittedAt  time.Time `json:"submittedAt"`
 }
 
-// Restrict access to fraud specialists.
+// Restrict access to signed-in fraud specialists.
 func (a *App) requireAnalyst(
     w http.ResponseWriter,
     r *http.Request,
@@ -42,12 +43,10 @@ func (a *App) requireAnalyst(
         return false
     }
 
-    w.Header().Set("Cache-Control", "no-store")
-
     return true
 }
 
-// Retrieve grouped recurring senders.
+// Retrieve grouped and sorted telephone reports.
 func (a *App) handleRecurringSenders(
     w http.ResponseWriter,
     r *http.Request,
@@ -58,13 +57,15 @@ func (a *App) handleRecurringSenders(
     }
 
     rows, err := a.db.Query(r.Context(), `
-        SELECT area_code,
-               telephone_number,
-               report_count
+        SELECT
+            area_code,
+            telephone_number,
+            report_count
         FROM recurring_report_senders
-        ORDER BY report_count DESC,
-                 area_code ASC,
-                 telephone_number ASC
+        ORDER BY
+            report_count DESC,
+            area_code ASC,
+            telephone_number ASC
     `)
 
     if err != nil {
@@ -102,7 +103,7 @@ func (a *App) handleRecurringSenders(
     writeJSON(w, http.StatusOK, results)
 }
 
-// Retrieve individual submissions for a number.
+// Retrieve individual submissions for a telephone number.
 func (a *App) handleRecurringReports(
     w http.ResponseWriter,
     r *http.Request,
@@ -115,24 +116,28 @@ func (a *App) handleRecurringReports(
     phone := r.URL.Query().Get("phone")
 
     if phone == "" {
+
         writeError(
             w,
             http.StatusBadRequest,
             "Telephone number is required.",
         )
+
         return
     }
 
     rows, err := a.db.Query(r.Context(), `
-        SELECT report_id::text,
-               submission_id::text,
-               submitted_by,
-               description,
-               submitted_at
+        SELECT
+            report_id::text,
+            submission_id::text,
+            submitted_by,
+            description,
+            submitted_at
         FROM recurring_report_details
         WHERE telephone_number = $1
-        ORDER BY submitted_by,
-                 submitted_at DESC
+        ORDER BY
+            submitted_by ASC,
+            submitted_at DESC
     `, phone)
 
     if err != nil {
