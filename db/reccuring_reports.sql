@@ -1,33 +1,11 @@
---Rep-2: Reccuring Report Sender
-CREATE OR REPLACE VIEW reccuring_report_senders AS
 
-SELECT 
-  CASE
-      WHEN s.value ~ '^\+1[0-9]{10}$'
-      THEN SUBSTRING(s.value FROM 3 OR 3)
-      ELSE 'Unknown'
-  END AS area_code,
+-- REP-2: Recurring Report Sender
+-- Groups approved reports by area code and telephone number.
+-- Excludes incomplete, rejected and merged reports.
 
-s.value AS telephone_number,
+BEGIN;
 
-COUNT(rs.id) AS report_count
-
-FROM scam_reports as r
-
-JOIN senders AS s 
-    ON r.sender_id = s.id
-
-JOIN report_submissions AS rs 
-    ON rs.report_id = r.id
-
-WHERE r.status = 'approved'
-    AND r.merged_into_id IS NULL
-    AND s.sender_type = 'phone' 
-
-GROUP BY area_code, s.value;
-
--- Individual submissions for fraud specialists.
-
+-- Individual eligible report submissions.
 CREATE OR REPLACE VIEW recurring_report_details AS
 
 SELECT
@@ -55,3 +33,24 @@ LEFT JOIN users AS u
 WHERE r.status = 'approved'
     AND r.merged_into_id IS NULL
     AND s.sender_type = 'phone';
+
+
+-- Group eligible reports by area code and telephone number.
+CREATE OR REPLACE VIEW recurring_report_senders AS
+
+SELECT
+    CASE
+        WHEN telephone_number ~ '^\+1[0-9]{10}$'
+        THEN SUBSTRING(telephone_number FROM 3 FOR 3)
+        ELSE 'Unknown'
+    END AS area_code,
+
+    telephone_number,
+
+    COUNT(*) AS report_count
+
+FROM recurring_report_details
+
+GROUP BY area_code, telephone_number;
+
+COMMIT;
