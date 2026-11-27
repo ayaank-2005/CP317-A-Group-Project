@@ -1,7 +1,7 @@
 
 // REP-2: Recurring Report Sender
 // Groups eligible reports by area and telephone number.
-// Restricted to authorized fraud specialists.
+// Access is restricted to signed-in fraud specialists.
 
 (function () {
 
@@ -11,7 +11,6 @@
     };
 
     const state = {
-        key: "",
         requestID: 0
     };
 
@@ -46,7 +45,7 @@
         return node;
     }
 
-    // Retrieve reporting data from the server.
+    // Retrieve information from the backend.
     async function api(path) {
 
         const controller = new AbortController();
@@ -65,8 +64,7 @@
                     signal: controller.signal,
                     cache: "no-store",
                     headers: {
-                        Accept: "application/json",
-                        "X-Analyst-Key": state.key
+                        Accept: "application/json"
                     }
                 }
             );
@@ -96,6 +94,7 @@
             };
 
         } finally {
+
             clearTimeout(timer);
         }
     }
@@ -126,11 +125,12 @@
 
     // Find the recurring reports page.
     function getRoot() {
+
         return document.getElementById("v-recurring");
     }
 
-    // Display the fraud specialist access gate.
-    function showGate(message = "") {
+    // Display access restriction messages.
+    function showAccessDenied(message, signIn = false) {
 
         state.requestID++;
 
@@ -138,88 +138,98 @@
 
         if (!root) return;
 
-        const key = el("input", {
-            id: "analystKey",
-            type: "password",
-            autocomplete: "off",
-            required: "",
-            maxlength: 200
-        });
-
-        const error = el("p", {
-            class: "err",
-            role: "alert",
-            text: message
-        });
-
-        const form = el("form", {
-
-            class: "panel",
-
-            onsubmit: event => {
-
-                event.preventDefault();
-
-                if (!key.value.trim()) {
-
-                    error.textContent =
-                        "Please enter your access key.";
-
-                    return;
-                }
-
-                state.key = key.value.trim();
-                key.value = "";
-
-                loadGroups();
-            }
-
-        },
-
-            el("p", {
-                text: "This page is restricted to fraud specialists."
-            }),
-
-            el("label", {
-                class: "field",
-                for: "analystKey",
-                text: "Access key"
-            }),
-
-            key,
-            error,
-
-            el("button", {
-                class: "primary",
-                type: "submit",
-                text: "View Recurring Reports"
-            })
-        );
-
         root.replaceChildren(
 
             el("h1", {
                 text: "Recurring Report Senders"
             }),
 
-            el("p", {
-                class: "lede",
-                text: "Analyze recurring reports by area and telephone number."
-            }),
+            el("div", { class: "panel" },
 
-            form
+                el("h2", {
+                    text: "Access Restricted"
+                }),
+
+                el("p", {
+                    text: message
+                }),
+
+                signIn
+                    ? el("a", {
+                        href: "#sign-in",
+                        text: "Sign in to continue"
+                    })
+                    : null
+            )
         );
     }
 
-    // Handle rejected or unsuccessful API requests.
+    // Check the current user's account.
+    async function checkAccess() {
+
+        const requestID = ++state.requestID;
+
+        const root = getRoot();
+
+        if (!root) return;
+
+        root.textContent = "Checking account access...";
+
+        const result = await api("/api/auth/me");
+
+        if (requestID !== state.requestID) return;
+
+        if (!result.ok) {
+
+            root.textContent =
+                result.body?.error ||
+                "Unable to verify account access.";
+
+            return;
+        }
+
+        const user = result.body?.user;
+
+        if (!user) {
+
+            showAccessDenied(
+                "Please sign in to access recurring reports.",
+                true
+            );
+
+            return;
+        }
+
+        if (user.role !== "analyst") {
+
+            showAccessDenied(
+                "This page is restricted to fraud specialists."
+            );
+
+            return;
+        }
+
+        loadGroups();
+    }
+
+    // Handle unsuccessful API requests.
     function handleError(result, container) {
 
-        if (result.status === 401 ||
-            result.status === 403) {
+        if (result.status === 401) {
 
-            state.key = "";
+            showAccessDenied(
+                "Please sign in to access recurring reports.",
+                true
+            );
 
-            showGate("Invalid access key or access denied.");
+            return true;
+        }
+
+        if (result.status === 403) {
+
+            showAccessDenied(
+                "Fraud specialist access required."
+            );
 
             return true;
         }
@@ -236,7 +246,7 @@
         return false;
     }
 
-    // Retrieve grouped recurring reports.
+    // Retrieve grouped reports.
     async function loadGroups() {
 
         const requestID = ++state.requestID;
@@ -272,13 +282,7 @@
                     class: "primary",
                     type: "button",
                     text: "Refresh Reports",
-                    onclick: loadGroups
-                }),
-
-                el("button", {
-                    type: "button",
-                    text: "Lock",
-                    onclick: lock
+                    onclick: checkAccess
                 })
             ),
 
@@ -294,17 +298,18 @@
 
         if (handleError(result, results)) return;
 
-        const groups = result.body;
+        if (!Array.isArray(result.body)) {
 
-        if (!Array.isArray(groups)) {
-            results.textContent = "Unexpected server response.";
+            results.textContent =
+                "Unexpected server response.";
+
             return;
         }
 
-        displayGroups(groups, results, details);
+        displayGroups(result.body, results, details);
     }
 
-    // Display grouped reports in a table.
+    // Display grouped telephone numbers.
     function displayGroups(groups, container, details) {
 
         container.replaceChildren();
@@ -317,7 +322,7 @@
             return;
         }
 
-        // Sort from highest to lowest report count.
+        // Order groups from highest to lowest report count.
         groups.sort(
             (a, b) => b.reportCount - a.reportCount
         );
@@ -380,7 +385,8 @@
         table.append(header, body);
 
         const total = groups.reduce(
-            (sum, group) => sum + Number(group.reportCount),
+            (sum, group) =>
+                sum + Number(group.reportCount),
             0
         );
 
@@ -414,7 +420,10 @@
         const reports = result.body;
 
         if (!Array.isArray(reports)) {
-            container.textContent = "Unexpected server response.";
+
+            container.textContent =
+                "Unexpected server response.";
+
             return;
         }
 
@@ -437,7 +446,7 @@
             return;
         }
 
-        // Group submissions by identified reporter.
+        // Organize individual submissions by reporter.
         const reporters = new Map();
 
         reports.forEach(report => {
@@ -503,6 +512,7 @@
                         el("a", {
                             href: "#database?report=" +
                                 encodeURIComponent(report.reportId),
+
                             text: "View Public Scam Report"
                         })
                     )
@@ -513,32 +523,32 @@
         });
     }
 
-    // Forget the access key and remove private data.
-    function lock() {
-
-        state.key = "";
-
-        showGate();
-    }
-
-    // Display the page when selected.
+    // Check access whenever the page is opened.
     document.addEventListener("viewchange", event => {
 
         if (event.detail.view === "recurring") {
 
-            if (state.key) {
-                loadGroups();
-            } else {
-                showGate();
-            }
+            checkAccess();
 
         } else {
 
-            // Remove credentials and reports when leaving.
-            state.key = "";
+            // Clear private report data when leaving.
             state.requestID++;
 
             getRoot()?.replaceChildren();
+        }
+    });
+
+    // Clear private information when authentication changes.
+    document.addEventListener("authchange", () => {
+
+        state.requestID++;
+
+        getRoot()?.replaceChildren();
+
+        if (window.location.hash === "#recurring") {
+
+            checkAccess();
         }
     });
 
