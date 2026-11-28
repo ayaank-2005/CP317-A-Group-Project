@@ -1,0 +1,47 @@
+/* Fraud analyst dashboard styling */
+
+.analyst-period { align-items: center; margin-bottom: 14px; }
+.analyst-period select {
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.analyst-section { margin-bottom: 18px; }
+.analyst-empty { margin: 0; }
+
+.analyst-rank, .analyst-senders { list-style: none; margin: 0; padding: 0; }
+.analyst-rank li {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) 2fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 6px 0;
+}
+.rank-bar { height: 12px; background: rgba(0, 0, 0, .08); border-radius: 6px; overflow: hidden; }
+.rank-fill { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+.rank-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.analyst-senders li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, .08);
+}
+
+.trend-bars { display: flex; align-items: flex-end; gap: 2px; height: 140px; }
+.trend-col { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 1px; }
+.trend-bar { width: 100%; min-height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; }
+.trend-axis { display: flex; justify-content: space-between; font-size: .85rem; margin-top: 4px; }
+.trend-table { margin-top: 10px; }
+.trend-table table { border-collapse: collapse; margin-top: 8px; }
+.trend-table th, .trend-table td { text-align: left; padding: 4px 16px 4px 0; }
+
+@media (max-width: 560px) {
+    .analyst-rank li { grid-template-columns: 1fr auto; }
+    .rank-bar { grid-column: 1 / -1; order: 3; }
+}
