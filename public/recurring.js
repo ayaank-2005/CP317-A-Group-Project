@@ -130,39 +130,200 @@
     }
 
     // Display access restriction messages.
-    function showAccessDenied(message, signIn = false) {
 
-        state.requestID++;
+// Display access restriction and sign-in form.
+function showAccessDenied(message, signIn = false) {
 
-        const root = getRoot();
+    state.requestID++;
 
-        if (!root) return;
+    const root = getRoot();
 
-        root.replaceChildren(
+    if (!root) return;
 
-            el("h1", {
-                text: "Recurring Report Senders"
+    const panel = el("div", { class: "panel" },
+
+        el("h2", {
+            text: "Access Restricted"
+        }),
+
+        el("p", {
+            text: message
+        })
+    );
+
+    if (signIn) {
+
+        const email = el("input", {
+            id: "analystEmail",
+            type: "email",
+            placeholder: "Email address",
+            autocomplete: "username",
+            required: ""
+        });
+
+        const password = el("input", {
+            id: "analystPassword",
+            type: "password",
+            placeholder: "Password",
+            autocomplete: "current-password",
+            required: ""
+        });
+
+        const status = el("p", {
+            class: "err",
+            role: "alert"
+        });
+
+        const submit = el("button", {
+            type: "submit",
+            class: "primary",
+            text: "Sign in"
+        });
+
+        const form = el("form", {
+
+            onsubmit: async event => {
+
+                event.preventDefault();
+
+                const requestID = ++state.requestID;
+
+                status.textContent = "Signing in...";
+                submit.disabled = true;
+
+                try {
+
+                    const response = await fetch(
+                        "/api/auth/login",
+                        {
+                            method: "POST",
+                            credentials: "same-origin",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                email: email.value.trim(),
+                                password: password.value
+                            })
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (requestID !== state.requestID) return;
+
+                    if (!response.ok) {
+
+                        status.textContent =
+                            result.error || "Unable to sign in.";
+
+                        return;
+                    }
+
+                    checkAccess();
+
+                } catch {
+
+                    status.textContent =
+                        "Unable to connect to the server.";
+
+                } finally {
+
+                    password.value = "";
+                    submit.disabled = false;
+                }
+            }
+
+        },
+
+            el("label", {
+                class: "field",
+                for: "analystEmail",
+                text: "Email"
             }),
 
-            el("div", { class: "panel" },
+            email,
 
-                el("h2", {
-                    text: "Access Restricted"
-                }),
+            el("label", {
+                class: "field",
+                for: "analystPassword",
+                text: "Password"
+            }),
 
-                el("p", {
-                    text: message
-                }),
+            password,
+            status,
+            submit
+        );
 
-                signIn
-                    ? el("a", {
-                        href: "#sign-in",
-                        text: "Sign in to continue"
-                    })
-                    : null
-            )
+        panel.append(form);
+
+    } else {
+
+        panel.append(
+
+            el("button", {
+                type: "button",
+                text: "Sign out",
+                onclick: signOut
+            })
         );
     }
+
+    root.replaceChildren(
+
+        el("h1", {
+            text: "Recurring Report Senders"
+        }),
+
+        panel
+    );
+}
+
+// Sign out and clear private reporting data.
+async function signOut() {
+
+    const requestID = ++state.requestID;
+
+    const root = getRoot();
+
+    if (!root) return;
+
+    root.textContent = "Signing out...";
+
+    try {
+
+        const response = await fetch(
+            "/api/auth/logout",
+            {
+                method: "POST",
+                credentials: "same-origin"
+            }
+        );
+
+        if (requestID !== state.requestID) return;
+
+        if (!response.ok) {
+            throw new Error("Unable to sign out.");
+        }
+
+        checkAccess();
+
+    } catch {
+
+        if (requestID !== state.requestID) return;
+
+        root.replaceChildren(
+            el("p", {
+                text: "Unable to sign out. Please try again."
+            }),
+            el("button", {
+                type: "button",
+                text: "Retry",
+                onclick: signOut
+            })
+        );
+    }
+}
 
     // Check the current user's account.
     async function checkAccess() {
@@ -276,16 +437,21 @@
                 text: "Reports grouped by area and telephone number, ordered by report count."
             }),
 
-            el("div", { class: "row" },
+           el("div", { class: "row" },
 
                 el("button", {
                     class: "primary",
                     type: "button",
                     text: "Refresh Reports",
                     onclick: checkAccess
-                })
-            ),
+    }),
 
+            el("button", {
+                    type: "button",
+                    text: "Sign out",
+                    onclick: signOut
+    })
+),
             results,
             details
         );
