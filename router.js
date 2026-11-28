@@ -7,6 +7,7 @@
         "report": "v-report",
         "my-reports": "v-myreports",
         "moderate": "v-moderate",
+        "alerts": "v-alerts",
         "sign-in": "v-signin"
     };
 
