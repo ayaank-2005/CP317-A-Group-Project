@@ -49,6 +49,11 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/analytics/recurring", a.handleRecurringSenders)
 	mux.HandleFunc("GET /api/analytics/recurring/reports", a.handleRecurringReports)
 
+	mux.HandleFunc("GET /api/alert-settings", a.handleGetAlertSettings)
+	mux.HandleFunc("POST /api/alert-settings", a.handleSaveAlertSettings)
+	mux.HandleFunc("GET /api/alerts", a.handleListAlerts)
+	mux.HandleFunc("POST /api/alerts-read", a.handleMarkAlertsRead)
+
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "Not found.")
 	})

@@ -1,0 +1,256 @@
+/* Alerts page and the unread badge in the nav.
+   Load after Styling.css, database.css and account.css (reuses their variables and classes). */
+
+/* nav link (hidden while signed out) and badge */
+nav a[hidden] {
+    display: none;
+}
+.nav-badge {
+    display: inline-block;
+    min-width: 20px;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--bad);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+
+.nav-badge[hidden] {
+    display: none;
+}
+
+/* settings */
+.alert-settings {
+    max-width: 640px;
+}
+
+.alert-settings h2 {
+    margin: 0 0 14px;
+    font-size: 20px;
+}
+
+.alert-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.alert-check input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    accent-color: var(--accent);
+}
+
+.alert-master {
+    font-weight: 600;
+    margin-bottom: 18px;
+}
+
+.alert-topics {
+    margin: 0 0 18px;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.alert-topics legend {
+    padding: 0;
+    margin-bottom: 8px;
+}
+
+.alert-topiclist {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 8px 16px;
+}
+
+.alert-add {
+    display: flex;
+    gap: 8px;
+}
+
+.alert-add input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.alert-add input:focus-visible,
+.alert-check input:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.alert-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.alert-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 4px 4px 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 14px;
+}
+
+.alert-chip-x {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.alert-chip-x:hover {
+    background: var(--line);
+}
+
+.alert-hint {
+    margin: 14px 0 0;
+}
+
+.alert-saved {
+    margin: 0;
+    color: var(--ok);
+    font-weight: 600;
+}
+
+.alert-settings .row {
+    margin-top: 16px;
+    align-items: center;
+}
+
+.alert-note {
+    margin: 14px 0 0;
+}
+
+/* .err is display:none in Styling.css */
+.alert-err {
+    display: block;
+    margin-top: 14px;
+}
+
+.alert-err.hidden {
+    display: none;
+}
+
+/* alert list */
+.alert-heading {
+    margin: 32px 0 12px;
+    font-size: 22px;
+}
+
+.alert-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.alert-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+}
+
+.alert-tab {
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 16px;
+    background: transparent;
+    font-size: 15px;
+}
+
+.alert-tab[aria-selected="true"] {
+    background: #171717;
+    color: #ffffff;
+}
+
+.alert-tab:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.alert-markall {
+    padding: 6px 14px;
+    font-size: 14px;
+}
+
+.alert-card.unread {
+    border-left-color: var(--accent);
+}
+
+.tag.alert-new {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.alert-why {
+    margin: 10px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.alert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    margin-top: 12px;
+}
+
+.alert-link {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.alert-link:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+    .alert-add input {
+        font-size: 16px; /* stops iOS zoom on focus */
+    }
+
+    .alert-add {
+        flex-direction: column;
+    }
+
+    .alert-tabs {
+        width: 100%;
+    }
+
+    .alert-tab {
+        flex: 1;
+        padding: 8px 10px;
+    }
+}
