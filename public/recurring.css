@@ -1,0 +1,117 @@
+
+/* REP-2: Recurring Report Sender */
+
+/* Page headings */
+#v-recurring h1 {
+    margin-bottom: 12px;
+}
+
+#v-recurring h2 {
+    margin-top: 24px;
+    margin-bottom: 16px;
+}
+
+/* Access key form */
+#v-recurring .panel {
+    margin-top: 20px;
+}
+
+#analystKey {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    margin-top: 8px;
+    margin-bottom: 12px;
+    border: 1px solid #aaa;
+    border-radius: 8px;
+}
+
+/* Reporting results */
+#recurringResults {
+    margin-top: 24px;
+    overflow-x: auto;
+}
+
+/* Report table */
+.recurring-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    margin-bottom: 24px;
+}
+
+.recurring-table th,
+.recurring-table td {
+    padding: 14px;
+    border-bottom: 1px solid #ccc;
+    text-align: left;
+}
+
+.recurring-table th {
+    background-color: rgba(128, 128, 128, 0.12);
+    font-weight: bold;
+}
+
+.recurring-table tbody tr:hover {
+    background-color: rgba(128, 128, 128, 0.08);
+}
+
+/* Highlight report counts */
+.recurring-table td:nth-child(3) {
+    font-weight: bold;
+}
+
+/* Report buttons */
+.recurring-table button {
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* Individual report details */
+#recurringDetails {
+    margin-top: 30px;
+}
+
+/* Group reports by person */
+.recurring-person {
+    border: 1px solid #aaa;
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 20px;
+}
+
+.recurring-person h3 {
+    margin-top: 0;
+}
+
+/* Individual report cards */
+.recurring-card {
+    border-left: 4px solid #3978d4;
+    background-color: rgba(128, 128, 128, 0.05);
+    padding: 15px;
+    margin-top: 12px;
+}
+
+.recurring-card p {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.recurring-card a {
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+/* Mobile screen compatibility */
+@media (max-width: 600px) {
+
+    .recurring-table th,
+    .recurring-table td {
+        padding: 8px;
+        font-size: 13px;
+    }
+
+    .recurring-person {
+        padding: 12px;
+    }
+}

@@ -43,6 +43,9 @@ func (a *App) Handler() http.Handler {
 
 	mux.HandleFunc("GET /api/moderation/queue", a.handleModerationQueue)
 	mux.HandleFunc("POST /api/moderation/reports/{id}/decision", a.handleDecision)
+	// REP-2: Recurring Report Sender
+	mux.HandleFunc("GET /api/analytics/recurring", a.handleRecurringSenders)
+	mux.HandleFunc("GET /api/analytics/recurring/reports", a.handleRecurringReports)
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "Not found.")
