@@ -8,7 +8,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-
 type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
@@ -50,6 +49,21 @@ const (
 )
 
 func Compute(ctx context.Context, db Querier, from, to time.Time) (Stats, error) {
+	out, err := ComputeSummary(ctx, db, from, to)
+	if err != nil {
+		return out, err
+	}
+	if out.TopDomains, err = topSenders(ctx, db, "domain", from, to); err != nil {
+		return out, err
+	}
+	if out.TopPhones, err = topSenders(ctx, db, "phone", from, to); err != nil {
+		return out, err
+	}
+	return out, nil
+}
+
+// ComputeSummary reads category and daily counts without fetching sender details.
+func ComputeSummary(ctx context.Context, db Querier, from, to time.Time) (Stats, error) {
 	var out Stats
 
 	rows, err := db.Query(ctx, sqlCategories, from, to)
@@ -86,12 +100,6 @@ func Compute(ctx context.Context, db Querier, from, to time.Time) (Stats, error)
 		return out, err
 	}
 
-	if out.TopDomains, err = topSenders(ctx, db, "domain", from, to); err != nil {
-		return out, err
-	}
-	if out.TopPhones, err = topSenders(ctx, db, "phone", from, to); err != nil {
-		return out, err
-	}
 	return out, nil
 }
 

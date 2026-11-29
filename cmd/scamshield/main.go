@@ -16,7 +16,7 @@ import (
 
 func main() {
 	addr := flag.String("addr", envOr("ADDR", ":8080"), "listen address")
-	static := flag.String("static", envOr("STATIC_DIR", "."), "directory holding index.html")
+	static := flag.String("static", envOr("STATIC_DIR", "public"), "directory holding index.html")
 	dbURL := flag.String("db", os.Getenv("DATABASE_URL"), "Postgres connection URL (or DATABASE_URL)")
 	secure := flag.Bool("secure-cookies", os.Getenv("SECURE_COOKIES") == "1", "mark session cookies Secure (HTTPS only)")
 	flag.Parse()

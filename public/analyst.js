@@ -39,7 +39,7 @@
         return node;
     }
 
-    async function api(path, options = {}) {
+    async function api(path, options = {}, accept = "application/json") {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), CONFIG.TIMEOUT);
 
@@ -49,10 +49,17 @@
                 signal: controller.signal,
                 ...options,
                 headers: {
-                    Accept: "application/json",
+                    Accept: accept,
                     ...(options.body ? { "Content-Type": "application/json" } : {})
                 }
             });
+
+            if (response.ok && accept === "text/csv") {
+                if (response.headers.get("Content-Type")?.startsWith("text/csv")) {
+                    return { ok: true, status: response.status, body: await response.blob() };
+                }
+                return { ok: false, status: response.status, body: { error: "The server didn't return a CSV file." } };
+            }
 
             let body = null;
             try { body = await response.json(); } catch { /* no JSON in the reply */ }
@@ -84,6 +91,10 @@
         ui.lock = el("button", { type: "button", class: "mod-lock", text: "Sign out", onclick: signOut });
         ui.who = el("span", { class: "hint" });
         ui.gate = el("div", { class: "hidden" });
+        ui.exportButton = el("button", {
+            class: "mod-lock hidden", type: "button", text: "Download CSV", onclick: downloadCSV
+        });
+        ui.exportStatus = el("div", { class: "hint", role: "status" });
 
         ui.period = el("select", {
             id: "analystPeriod",
@@ -100,9 +111,11 @@
                     el("label", { class: "field", for: "analystPeriod", text: "Reporting period" }),
                     ui.period
                 ),
+                ui.exportButton,
                 ui.who,
                 ui.lock
             ),
+            ui.exportStatus,
             ui.status,
             ui.body
         );
@@ -124,6 +137,8 @@
         state.requestId++;
         ui.app.classList.add("hidden");
         ui.gate.classList.remove("hidden");
+        ui.exportButton.classList.add("hidden");
+        ui.exportStatus.textContent = "";
 
         const error = el("div", { class: "err mod-err", role: "alert" });
         if (message) {
@@ -183,6 +198,7 @@
 
     // Shows the dashboard if the signed-in account is an analyst, else doesn't
     function enter() {
+        ui.exportButton.classList.toggle("hidden", state.user?.role !== "analyst");
         if (state.user && state.user.role === "analyst") {
             ui.gate.classList.add("hidden");
             ui.app.classList.remove("hidden");
@@ -211,6 +227,8 @@
     async function start() {
         const mine = ++state.requestId;
         ui.status.textContent = "";
+        ui.exportStatus.textContent = "";
+        ui.exportButton.classList.add("hidden");
 
         const result = await api("/api/auth/me");
         if (mine !== state.requestId) return;
@@ -226,6 +244,35 @@
         state.user = result.ok && result.body ? result.body.user : null;
         if (state.user) enter();
         else showGate("");
+    }
+
+    async function downloadCSV() {
+        const user = state.user;
+        const period = state.period;
+        ui.exportButton.disabled = true;
+        ui.exportStatus.textContent = "Preparing CSV download…";
+        const result = await api(`/api/analytics/export?period=${encodeURIComponent(period)}`, {}, "text/csv");
+        ui.exportButton.disabled = false;
+
+        if (user !== state.user || ensureRoot().classList.contains("hidden")) return;
+        if (result.status === 401) {
+            state.user = null;
+            showGate("Your session has ended. Please sign in again.");
+            return;
+        }
+        if (result.status === 403) ui.exportButton.classList.add("hidden");
+        if (!result.ok) {
+            ui.exportStatus.textContent = errorText(result);
+            return;
+        }
+
+        const url = URL.createObjectURL(result.body);
+        const link = el("a", { href: url, download: `scam-analytics-${period}.csv` });
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        ui.exportStatus.textContent = "CSV download started.";
     }
 
     function showMessage(title, text) {
@@ -327,6 +374,7 @@
         }
 
         if (result.status === 403) {
+            ui.exportButton.classList.add("hidden");
             showMessage("Fraud analysts only", errorText(result));
             return;
         }

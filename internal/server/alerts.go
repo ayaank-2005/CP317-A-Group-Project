@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"scamshield/internal/alerts"
+	"scamshield/internal/alert"
 )
 
 type alertLimits struct {
