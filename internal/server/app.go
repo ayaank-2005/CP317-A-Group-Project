@@ -44,6 +44,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/moderation/queue", a.handleModerationQueue)
 	mux.HandleFunc("POST /api/moderation/reports/{id}/decision", a.handleDecision)
 	mux.HandleFunc("GET /api/analytics", a.handleAnalytics)
+	mux.HandleFunc("GET /api/analytics/export", a.handleAnalyticsExport)
 
 	// REP-2: Recurring Report Sender
 	mux.HandleFunc("GET /api/analytics/recurring", a.handleRecurringSenders)

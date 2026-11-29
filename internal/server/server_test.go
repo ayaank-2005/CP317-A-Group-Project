@@ -18,10 +18,16 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// newTestServer creates a throwaway database from ScamShield_DB.sql and
+// newTestServer creates a throwaway database from db/ScamShield_db.sql and
 // dev_seed.sql. Set TEST_DATABASE_URL to a Postgres server where the user may
 // CREATE DATABASE; the tests are skipped otherwise.
 func newTestServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	srv, _ := newTestServerWithDB(t)
+	return srv
+}
+
+func newTestServerWithDB(t *testing.T) (*httptest.Server, *pgxpool.Pool) {
 	t.Helper()
 	adminURL := os.Getenv("TEST_DATABASE_URL")
 	if adminURL == "" {
@@ -57,7 +63,7 @@ func newTestServer(t *testing.T) *httptest.Server {
 		admin.Close(ctx)
 	})
 
-	for _, file := range []string{"../../ScamShield_DB.sql", "../../dev_seed.sql"} {
+	for _, file := range []string{"../../db/ScamShield_db.sql", "../../dev_seed.sql"} {
 		sql, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
@@ -67,9 +73,9 @@ func newTestServer(t *testing.T) *httptest.Server {
 		}
 	}
 
-	srv := httptest.NewServer(New(pool, "../..").Handler())
+	srv := httptest.NewServer(New(pool, "../../public").Handler())
 	t.Cleanup(srv.Close)
-	return srv
+	return srv, pool
 }
 
 type client struct {

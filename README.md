@@ -11,7 +11,7 @@ extensions, included in the standard `postgresql-contrib` package).
 ```bash
 # 1. Create the database, its schema and the demo accounts
 createdb scamshield
-psql -d scamshield -v ON_ERROR_STOP=1 -f ScamShield_DB.sql
+psql -d scamshield -v ON_ERROR_STOP=1 -f db/ScamShield_db.sql
 psql -d scamshield -v ON_ERROR_STOP=1 -f dev_seed.sql
 
 # 2. Start the server (serves the site and the /api endpoints)
@@ -22,18 +22,24 @@ DATABASE_URL="postgres://localhost/scamshield" go run ./cmd/scamshield
 
 Demo accounts (from `dev_seed.sql`, development only):
 
-| Email               | Password      | Role      |
-| ------------------- | ------------- | --------- |
-| `alice@example.com` | `password123` | user      |
-| `mod@example.com`   | `password123` | moderator |
+| Email                 | Password      | Role      |
+| --------------------- | ------------- | --------- |
+| `alice@example.com`   | `password123` | user      |
+| `mod@example.com`     | `password123` | moderator |
+| `analyst@example.com` | `password123` | analyst   |
 
 Try it: sign in as Alice and submit a few reports, then sign in as the
 moderator and approve, reject or merge them from **Moderate**. Alice's
 **My Reports** page shows each report's status, and Approved and Merged
 reports link to the public report in the Database.
 
+To export scam analytics, sign in as the fraud specialist, open **Analytics**,
+choose a reporting period, and click **Download CSV**. The export contains
+approved submission counts for the selected date range in UTC, with a total,
+a breakdown by category, and daily counts. It contains aggregate counts only.
+
 Server options: `-addr` / `ADDR` (default `:8080`), `-static` / `STATIC_DIR`
-(default `.`, the folder holding `index.html`), `-secure-cookies` /
+(default `public`, the folder holding `index.html`), `-secure-cookies` /
 `SECURE_COOKIES=1` when served over HTTPS.
 
 ## Tests
@@ -52,9 +58,9 @@ TEST_DATABASE_URL="postgres://localhost/postgres" go test ./internal/...
 
 ## Layout
 
-- `index.html`, `*.js`, `*.css`: the single-page site (hash routes such as `#database`, `#my-reports`)
+- `public/`: the single-page site (hash routes such as `#database` and `#analyst`)
 - `cmd/scamshield`: the web server
 - `internal/server`: JSON API (auth, reports, My Reports, moderation)
 - `internal/reportstatus`: report IDs and the Pending / Approved / Rejected / Merged rules
 - `internal/redact`: masks personal details in submitted reports
-- `ScamShield_DB.sql`: database schema; `dev_seed.sql`: local demo accounts
+- `db/ScamShield_db.sql`: database schema; `dev_seed.sql`: local demo accounts
