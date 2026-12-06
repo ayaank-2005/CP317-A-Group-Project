@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -184,17 +185,37 @@ func (a *App) handlePublicReport(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleSubmitReport(w http.ResponseWriter, r *http.Request) {
+	// "sender" is accepted as {"type","value"} or, as the Report page sends it,
+	// a plain string next to "senderType". "language" is accepted and ignored.
 	var body struct {
-		Category string  `json:"category"`
-		Content  string  `json:"content"`
-		Sender   *sender `json:"sender"`
+		Category   string          `json:"category"`
+		Content    string          `json:"content"`
+		Sender     json.RawMessage `json:"sender"`
+		SenderType string          `json:"senderType"`
+		Language   string          `json:"language"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
+	var snd *sender
+	if raw := strings.TrimSpace(string(body.Sender)); raw != "" && raw != "null" {
+		var parsed sender
+		if raw[0] == '"' {
+			var str string
+			if err := json.Unmarshal(body.Sender, &str); err != nil {
+				writeError(w, http.StatusBadRequest, "The request body is not valid JSON.")
+				return
+			}
+			parsed = sender{Type: body.SenderType, Value: str}
+		} else if err := json.Unmarshal(body.Sender, &parsed); err != nil {
+			writeError(w, http.StatusBadRequest, "The request body is not valid JSON.")
+			return
+		}
+		snd = &parsed
+	}
 	var senderValue string
-	if body.Sender != nil && strings.TrimSpace(body.Sender.Value) != "" {
-		v, err := normalizeSender(body.Sender.Type, body.Sender.Value)
+	if snd != nil && strings.TrimSpace(snd.Value) != "" {
+		v, err := normalizeSender(snd.Type, snd.Value)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
@@ -258,7 +279,7 @@ func (a *App) handleSubmitReport(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(r.Context(), `
 			INSERT INTO senders (sender_type, value) VALUES ($1, $2)
 			ON CONFLICT (sender_type, value) DO UPDATE SET value = EXCLUDED.value
-			RETURNING id`, body.Sender.Type, senderValue).Scan(&id); err != nil {
+			RETURNING id`, snd.Type, senderValue).Scan(&id); err != nil {
 			serverError(w, err)
 			return
 		}

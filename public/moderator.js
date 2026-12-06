@@ -59,7 +59,6 @@
                 ...options,
                 headers: {
                     Accept: "application/json",
-                    ...(state.key ? { "X-Mod-Key": state.key } : {}),
                     ...(options.body ? { "Content-Type": "application/json" } : {})
                 }
             });
@@ -168,39 +167,21 @@
             error.classList.add("hidden");
         }
 
-        const key = el("input", { id: "modKey", type: "password", autocomplete: "off", required: true, maxlength: 200, spellcheck: "false" });
-        const name = el("input", { id: "modName", type: "text", autocomplete: "name", required: true, maxlength: 60, value: state.name });
-
+        // Access is by signed-in moderator account, not an access key.
         ui.gate.replaceChildren(
-            el("form", {
-                class: "panel mod-gate",
-                novalidate: true,
-                onsubmit: event => {
-                    event.preventDefault();
-
-                    if (!key.value.trim() || !name.value.trim()) {
-                        error.textContent = "Please enter the access key and your name.";
-                        error.classList.remove("hidden");
-                        return;
-                    }
-
-                    state.key = key.value.trim();
-                    state.name = name.value.trim().replace(/\s+/g, " ");
-                    key.value = "";
-                    openApp();
-                }
-            },
-                el("p", { class: "flush", text: "This page is for moderators. Enter the access key you were given, and your name so your decisions can be recorded." }),
-                el("label", { class: "field mod-gap", for: "modKey", text: "Access key" }),
-                key,
-                el("label", { class: "field mod-gap", for: "modName", text: "Your name" }),
-                name,
+            el("div", { class: "panel mod-gate" },
+                el("p", { class: "flush", text: "This page is for moderators. Sign in with a moderator account to review reports." }),
                 error,
-                el("div", { class: "row" }, el("button", { class: "primary", type: "submit", text: "Open the review queue" }))
+                el("div", { class: "row" },
+                    el("button", {
+                        class: "primary",
+                        type: "button",
+                        text: "Sign in",
+                        onclick: () => { window.location.hash = "#sign-in?next=moderation"; }
+                    })
+                )
             )
         );
-
-        key.focus();
     }
 
     function openApp() {
@@ -572,7 +553,7 @@
 
     ensureRoot();
 
-    function onViewChange(event) {
+    async function onViewChange(event) {
         if (event.detail.view !== "moderation") return;
 
         const root = ensureRoot();
@@ -582,8 +563,21 @@
             state.rendered = true;
         }
 
-        if (state.key) openApp();
-        else showGate("");
+        const auth = window.ScamShieldAuth;
+        if (auth && auth.ready) await auth.ready;
+        const user = auth && auth.user;
+
+        if (user && user.role === "moderator") {
+            state.key = "session"; // any non-empty value: access is by session cookie
+            // The decision log accepts letters, digits, spaces and . ' - only, so use the
+            // part of the email before the @ (mod@example.com -> "mod").
+            const local = String(user.email).split("@")[0].replace(/[^\p{L}\p{N} .'’-]/gu, " ").replace(/\s+/g, " ").trim();
+            state.name = (local.length >= 2 ? local : "Moderator").slice(0, 60);
+            openApp();
+        } else {
+            state.key = "";
+            showGate("");
+        }
     }
 
     document.addEventListener("viewchange", onViewChange);

@@ -167,14 +167,18 @@
 
             message.className = "report-success";
 
-            let confirmation = `Your report was submitted successfully. ${result.submissionCount} similar submission(s) have been received.`;
+            let confirmation = "Your report was submitted successfully and is waiting for moderator review.";
+
+            if (result.submissionCount > 1) {
+                confirmation += ` ${result.submissionCount} similar submissions have been received.`;
+            }
 
             if (result.redactionCount > 0) {
                 confirmation += ` ${result.redactionCount} personal detail(s) were masked.`;
             }
 
-            if (result.status === "pending_review") {
-                confirmation += " This report has reached the review threshold.";
+            if (result.tracked === false) {
+                confirmation += " Sign in next time to track this report under My Reports.";
             }
 
             message.textContent = confirmation;

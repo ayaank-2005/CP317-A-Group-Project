@@ -25,6 +25,11 @@ func main() {
 		log.Fatal("set DATABASE_URL or -db, e.g. postgres://localhost/scamshield")
 	}
 
+	// The moderation routes open their own store, which reads DATABASE_URL.
+	if os.Getenv("DATABASE_URL") == "" {
+		os.Setenv("DATABASE_URL", *dbURL)
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	pool, err := pgxpool.New(ctx, *dbURL)

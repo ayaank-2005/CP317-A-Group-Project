@@ -35,6 +35,9 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth/login", a.handleLogin)
 	mux.HandleFunc("POST /api/auth/logout", a.handleLogout)
 
+	// Message / link scanner used by the Home page
+	mux.HandleFunc("POST /api/scan", a.handleScan)
+
 	mux.HandleFunc("GET /api/categories", a.handleCategories)
 	mux.HandleFunc("GET /api/reports", a.handleSearchReports)
 	mux.HandleFunc("GET /api/reports/{id}", a.handlePublicReport)
@@ -43,6 +46,8 @@ func (a *App) Handler() http.Handler {
 
 	mux.HandleFunc("GET /api/moderation/queue", a.handleModerationQueue)
 	mux.HandleFunc("POST /api/moderation/reports/{id}/decision", a.handleDecision)
+	a.registerModerationRoutes(mux)
+
 	mux.HandleFunc("GET /api/analytics", a.handleAnalytics)
 	mux.HandleFunc("GET /api/analytics/export", a.handleAnalyticsExport)
 
