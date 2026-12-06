@@ -1,15 +1,17 @@
 
-// Shows one page at a time (#home, #database, #report, #sign-in, #moderation, #recurring, #analyst).
+// Shows one page at a time (#home, #database, #report, #my-reports, #sign-in, #moderation, #recurring, #analyst, #alerts).
 
 (function () {
     const VIEWS = {
         "home": "v-scan",
         "database": "v-db",
         "report": "v-report",
+        "my-reports": "v-myreports",
         "sign-in": "v-signin",
         "moderation": "v-mod",
         "recurring": "v-recurring",
-        "analyst": "v-analyst"
+        "analyst": "v-analyst",
+        "alerts": "v-alerts"
     };
 
     const DEFAULT_VIEW = "home";
