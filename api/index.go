@@ -1,4 +1,3 @@
-
 // api/index.go  (Vercel serverless entrypoint)
 // Scan code is unchanged from before. New: the router at the bottom, and the two database endpoints
 package handler
@@ -13,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"scamshield/internal/moderation"
 	"scamshield/internal/reports"
 	"scamshield/internal/rules"
 	"scamshield/internal/store"
